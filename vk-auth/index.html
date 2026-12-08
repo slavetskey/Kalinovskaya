@@ -62,7 +62,7 @@ document.getElementById('auth').onclick = async () => {
   try {
     const data = await bridge.send('VKWebAppGetAuthToken', {
       app_id: APP_ID,
-      scope: 'market'
+      scope: 'market,photos'
     });
 
     token = data.access_token;
