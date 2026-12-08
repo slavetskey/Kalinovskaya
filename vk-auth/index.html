@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+  <title>Kalinovskaya Sync</title>
+  <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+  <style>
+    body {
+      font: 16px Arial, sans-serif;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+    button {
+      background: #0077ff;
+      color: white;
+      border: 0;
+      padding: 14px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin: 5px 0;
+    }
+    pre {
+      white-space: pre-wrap;
+      background: #f0f2f5;
+      padding: 15px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Kalinovskaya Sync</h1>
+<p>Проверка доступа к VK Market API</p>
+
+<button id="auth" disabled>Получить токен</button>
+<button id="test" disabled>Проверить каталог</button>
+<button id="copy" disabled>Скопировать токен</button>
+
+<pre id="status">Инициализация...</pre>
+
+<script>
+const APP_ID = 54951634;
+const OWNER_ID = -140108444;
+const bridge = vkBridge;
+const status = document.getElementById('status');
+
+let token = '';
+
+bridge.send('VKWebAppInit')
+  .then(() => {
+    status.textContent = 'Приложение готово';
+    document.getElementById('auth').disabled = false;
+  })
+  .catch(() => {
+    status.textContent = 'Ошибка инициализации VK Bridge';
+  });
+
+document.getElementById('auth').onclick = async () => {
+  try {
+    const data = await bridge.send('VKWebAppGetAuthToken', {
+      app_id: APP_ID,
+      scope: 'market'
+    });
+
+    token = data.access_token;
+
+    status.textContent =
+      'Токен получен.\nРазрешения: ' + data.scope;
+
+    document.getElementById('test').disabled = !token;
+    document.getElementById('copy').disabled = !token;
+  } catch (e) {
+    status.textContent = 'Ошибка авторизации: ' +
+      (e.error_data?.error_reason || e.error_type || 'Неизвестная ошибка');
+  }
+};
+
+document.getElementById('test').onclick = async () => {
+  try {
+    const data = await bridge.send('VKWebAppCallAPIMethod', {
+      method: 'market.get',
+      params: {
+        owner_id: OWNER_ID,
+        count: 10,
+        extended: 1,
+        v: '5.199',
+        access_token: token
+      }
+    });
+
+    status.textContent = JSON.stringify(data.response, null, 2);
+  } catch (e) {
+    status.textContent = 'Ошибка API: ' +
+      (e.error_data?.error_msg || e.error_type || 'Неизвестная ошибка');
+  }
+};
+
+document.getElementById('copy').onclick = async () => {
+  try {
+    await bridge.send('VKWebAppCopyText', { text: token });
+    status.textContent = 'Токен скопирован';
+  } catch {
+    status.textContent = 'Не удалось скопировать токен';
+  }
+};
+</script>
+
+</body>
+</html>
